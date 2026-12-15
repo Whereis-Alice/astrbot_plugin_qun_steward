@@ -147,7 +147,7 @@
   "pages": {
     "dashboard": {
       "description": "One console for group moderation and album tools: config, permissions, banned words, audit log and albums.",
-      "title": "Group Steward"
+      "title": "Alice Group Tools"
     }
   },
   "perms": {
@@ -177,7 +177,7 @@
     "whitelistTitle": "Whitelist (allowed even if matched)"
   },
   "metadata": {
-    "display_name": "Group Steward",
+    "display_name": "Alice Group Tools",
     "description": "All-in-one QQ group moderation + group album plugin with audit log, undo and a WebUI console."
   }
 }

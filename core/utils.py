@@ -319,7 +319,7 @@ async def download_bytes(url: str, timeout: int = 30) -> bytes | None:
         try:
             return path.read_bytes() if path.is_file() else None
         except OSError as exc:
-            logger.warning(f"[群务管家] 读取本地文件失败 {url}: {exc}")
+            logger.warning(f"[爱丽丝群工具] 读取本地文件失败 {url}: {exc}")
             return None
     try:
         client_timeout = aiohttp.ClientTimeout(total=timeout)
@@ -330,7 +330,7 @@ async def download_bytes(url: str, timeout: int = 30) -> bytes | None:
             response.raise_for_status()
             return await response.read()
     except Exception as exc:  # noqa: BLE001
-        logger.warning(f"[群务管家] 下载失败 {url}: {exc}")
+        logger.warning(f"[爱丽丝群工具] 下载失败 {url}: {exc}")
         return None
 
 

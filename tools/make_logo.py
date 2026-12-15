@@ -1,4 +1,4 @@
-"""生成插件 logo（logo.png）。
+"""生成爱丽丝群工具的 logo（logo.png）。
 
 依赖 Pillow：python tools/make_logo.py
 输出 512x512 圆角渐变徽标，内含盾牌与「群」字，用于 AstrBot 插件市场与管理页展示。

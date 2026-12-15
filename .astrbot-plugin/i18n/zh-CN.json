@@ -147,7 +147,7 @@
   "pages": {
     "dashboard": {
       "description": "群管与群相册的统一控制台：群配置、权限、违禁词、操作日志与相册一站式管理。",
-      "title": "群务管家"
+      "title": "爱丽丝群工具"
     }
   },
   "perms": {
@@ -177,7 +177,7 @@
     "whitelistTitle": "白名单（命中也放行）"
   },
   "metadata": {
-    "display_name": "群务管家",
+    "display_name": "爱丽丝群工具",
     "description": "QQ 群管理 + 群相册一体化插件，含操作审计、撤销、WebUI 控制台。"
   }
 }

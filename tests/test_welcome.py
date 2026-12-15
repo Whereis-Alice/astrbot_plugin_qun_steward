@@ -16,7 +16,7 @@ from astrbot_plugin_qun_steward.core.store import FIELD_LABELS, GroupStore
 from astrbot_plugin_qun_steward.features import welcome as welcome_mod
 from astrbot_plugin_qun_steward.features.base import FeatureContext
 from astrbot_plugin_qun_steward.features.welcome import WelcomeFeature
-from astrbot_plugin_qun_steward.web.service import StewardWebService
+from astrbot_plugin_qun_steward.web.service import StewardWebService, _schema_fields
 
 GID = "10001"
 UID = "20002"
@@ -831,7 +831,7 @@ class TestWelcomeConfigurationSurface:
         self, plugin_dir: Path, group_defaults: dict[str, Any]
     ) -> None:
         schema = json.loads((plugin_dir / "_conf_schema.json").read_text(encoding="utf-8"))
-        items = schema["default"]["items"]
+        items = {key: meta for key, (_, meta) in _schema_fields(schema["default"]["items"]).items()}
 
         for field in WELCOME_FIELDS:
             assert field in FIELD_LABELS
@@ -844,7 +844,7 @@ class TestWelcomeConfigurationSurface:
         self, plugin_dir: Path, group_defaults: dict[str, Any]
     ) -> None:
         schema = json.loads((plugin_dir / "_conf_schema.json").read_text(encoding="utf-8"))
-        items = schema["default"]["items"]
+        items = {key: meta for key, (_, meta) in _schema_fields(schema["default"]["items"]).items()}
 
         for field in LEAVE_FIELDS:
             assert field in FIELD_LABELS

@@ -51,7 +51,7 @@ jobs:
           version = sys.argv[1]
           
           try:
-              with open('CHANGELOG.md', 'r', encoding='utf-8') as f:
+              with open('changelog.md', 'r', encoding='utf-8') as f:
                   content = f.read()
           except FileNotFoundError:
               print('修复了一些已知问题')

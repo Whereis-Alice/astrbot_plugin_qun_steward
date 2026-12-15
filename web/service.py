@@ -6,8 +6,10 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 import time
+from copy import deepcopy
 from typing import Any
 
 from astrbot.api import logger
@@ -21,6 +23,8 @@ from ..features.base import FeatureContext
 
 #: 顶层可编辑配置分区（分区名 -> 中文标题）
 SETTING_SECTIONS: dict[str, str] = {
+    "basic": "基础设置",
+    "llm": "大模型工具",
     "vote_ban": "投票禁言",
     "safety": "安全与批量操作",
     "audit": "操作审计",
@@ -31,13 +35,7 @@ SETTING_SECTIONS: dict[str, str] = {
 }
 
 #: 顶层标量配置（键 -> 中文标题）
-SETTING_SCALARS: dict[str, str] = {
-    "admin_audit": "管理员操作也记审计",
-    "random_ban_time": "全局随机禁言区间",
-    "level_threshold": "高等级成员门槛",
-    "llm_get_msg_count": "LLM 取历史消息条数",
-    "enable_llm_tools": "启用 LLM 工具",
-}
+SETTING_SCALARS: dict[str, str] = {}
 
 
 def _coerce(meta: dict[str, Any], value: Any) -> Any:
@@ -46,13 +44,22 @@ def _coerce(meta: dict[str, Any], value: Any) -> Any:
     if kind == "bool":
         parsed = parse_bool(value, False)
         return bool(parsed)
-    if kind == "int":
-        return parse_int(value, 0) or 0
-    if kind == "float":
-        try:
-            return float(value)
-        except (TypeError, ValueError):
-            return 0.0
+    if kind in {"int", "float"}:
+        if kind == "int":
+            number = parse_int(value, 0) or 0
+        else:
+            try:
+                number = float(value)
+            except (TypeError, ValueError):
+                number = 0.0
+            if not math.isfinite(number):
+                raise ValueError("数值必须是有限数字")
+        slider = meta.get("slider") or {}
+        if "min" in slider:
+            number = max(slider["min"], number)
+        if "max" in slider:
+            number = min(slider["max"], number)
+        return int(number) if kind == "int" else float(number)
     if kind == "list":
         if isinstance(value, list):
             return [str(item).strip() for item in value if str(item).strip()]
@@ -67,7 +74,34 @@ def _coerce(meta: dict[str, Any], value: Any) -> Any:
         return []
     if kind == "template_list":
         return value if isinstance(value, list) else []
-    return "" if value is None else str(value)
+    text = "" if value is None else str(value)
+    if meta.get("options") and text not in meta["options"]:
+        raise ValueError(f"无效选项：{text}")
+    return text
+
+
+def _schema_fields(
+    items: dict[str, Any], prefix: tuple[str, ...] = ()
+) -> dict[str, tuple[tuple[str, ...], dict[str, Any]]]:
+    """递归找出分组中的字段及存储路径，叶子字段名保持稳定。"""
+    result: dict[str, tuple[tuple[str, ...], dict[str, Any]]] = {}
+    for key, meta in items.items():
+        if not isinstance(meta, dict):
+            continue
+        path = (*prefix, key)
+        if meta.get("type") == "object":
+            result.update(_schema_fields(meta.get("items") or {}, path))
+        else:
+            result[key] = (path, meta)
+    return result
+
+
+def _write_path(block: dict[str, Any], path: tuple[str, ...], value: Any) -> None:
+    for key in path[:-1]:
+        if not isinstance(block.get(key), dict):
+            block[key] = {}
+        block = block[key]
+    block[path[-1]] = value
 
 
 class StewardWebService:
@@ -101,8 +135,24 @@ class StewardWebService:
         return self._schema
 
     @property
+    def field_paths(self) -> dict[str, tuple[tuple[str, ...], dict[str, Any]]]:
+        fields = _schema_fields(
+            (self.schema.get("default") or {}).get("items") or {}, ("default",)
+        )
+        # 这两项既可作为全局基础设置，也能按群覆写。
+        basic = _schema_fields(
+            (self.schema.get("basic") or {}).get("items") or {}, ("basic",)
+        )
+        for key in ("admin_audit", "level_threshold"):
+            if key in basic:
+                fields[key] = basic[key]
+            elif key in self.schema:
+                fields[key] = ((key,), self.schema[key])
+        return fields
+
+    @property
     def field_schema(self) -> dict[str, Any]:
-        return (self.schema.get("default") or {}).get("items") or {}
+        return {field: meta for field, (_, meta) in self.field_paths.items()}
 
     def version(self) -> str:
         """从 metadata.yaml 读版本号，读不到就返回未知。"""
@@ -221,29 +271,27 @@ class StewardWebService:
         return {"values": dict(self.store.defaults), "fields": self.fields()}
 
     async def save_defaults(self, changes: dict[str, Any]) -> dict[str, Any]:
-        meta = self.field_schema
-        raw = self.config.raw
-        block = raw.get("default")
-        if not isinstance(block, dict):
-            raise ValueError("配置模板缺少 default 分区")
-        updated: list[str] = []
-        for field, value in (changes or {}).items():
-            if field not in FIELD_LABELS:
-                continue
-            block[field] = _coerce(meta.get(field) or {}, value)
-            updated.append(field)
-        if updated:
+        fields = self.field_paths
+        # 先校验所有值，避免后面的非法字段导致前面的值已在内存里生效。
+        cleaned = {
+            field: _coerce(fields[field][1], value)
+            for field, value in (changes or {}).items()
+            if field in FIELD_LABELS and field in fields
+        }
+        if cleaned:
+            for field, value in cleaned.items():
+                _write_path(self.config.raw, fields[field][0], value)
             self.config.save()
             self.store.set_defaults(self.config.build_group_defaults())
-        return {"updated": sorted(updated), "values": dict(self.store.defaults)}
+        return {"updated": sorted(cleaned), "values": dict(self.store.defaults)}
 
     # ---------------------------------------------------------------- 权限矩阵
 
     def perms(self) -> dict[str, Any]:
-        items = (self.schema.get("perms") or {}).get("items") or {}
+        items = _schema_fields((self.schema.get("perms") or {}).get("items") or {})
         current = self.config.perms
         rows = []
-        for key, meta in items.items():
+        for key, (_, meta) in items.items():
             rows.append(
                 {
                     "key": key,
@@ -255,24 +303,24 @@ class StewardWebService:
         return {"options": PERM_OPTIONS, "rows": rows}
 
     def save_perms(self, changes: dict[str, Any]) -> dict[str, Any]:
-        items = (self.schema.get("perms") or {}).get("items") or {}
-        raw = self.config.raw
-        block = raw.get("perms")
-        if not isinstance(block, dict):
-            block = {}
-            raw["perms"] = block
-        updated: list[str] = []
+        items = _schema_fields((self.schema.get("perms") or {}).get("items") or {})
+        cleaned: dict[str, str] = {}
         for key, value in (changes or {}).items():
             if key not in items:
                 continue
             label = str(value)
             if label not in PERM_OPTIONS:
                 raise ValueError(f"未知权限等级：{label}")
-            block[key] = label
-            updated.append(key)
-        if updated:
+            cleaned[key] = label
+        if cleaned:
+            block = deepcopy(self.config.raw.get("perms"))
+            block = block if isinstance(block, dict) else {}
+            for key, value in cleaned.items():
+                _write_path(block, items[key][0], value)
+            self.config.raw["perms"] = block
             self.config.save()
-        return {"updated": sorted(updated)}
+            self.store.set_defaults(self.config.build_group_defaults())
+        return {"updated": sorted(cleaned)}
 
     # ------------------------------------------------------------ 顶层配置读写
 
@@ -314,30 +362,23 @@ class StewardWebService:
         return {"sections": sections, "scalars": scalars}
 
     def save_settings(self, section: str, changes: dict[str, Any]) -> dict[str, Any]:
-        raw = self.config.raw
-        updated: list[str] = []
-        if section:
-            if section not in SETTING_SECTIONS:
-                raise ValueError(f"未知配置分区：{section}")
-            meta = (self.schema.get(section) or {}).get("items") or {}
-            block = raw.get(section)
-            if not isinstance(block, dict):
-                block = {}
-                raw[section] = block
-            for key, value in (changes or {}).items():
-                if key not in meta:
-                    continue
-                block[key] = _coerce(meta[key], value)
-                updated.append(f"{section}.{key}")
-        else:
-            for key, value in (changes or {}).items():
-                if key not in SETTING_SCALARS:
-                    continue
-                raw[key] = _coerce(self.schema.get(key) or {}, value)
-                updated.append(key)
-        if updated:
+        if section not in SETTING_SECTIONS:
+            raise ValueError(f"未知配置分区：{section}")
+        fields = _schema_fields((self.schema.get(section) or {}).get("items") or {})
+        cleaned = {
+            key: _coerce(fields[key][1], value)
+            for key, value in (changes or {}).items()
+            if key in fields
+        }
+        if cleaned:
+            block = deepcopy(self.config.raw.get(section))
+            block = block if isinstance(block, dict) else {}
+            for key, value in cleaned.items():
+                _write_path(block, fields[key][0], value)
+            self.config.raw[section] = block
             self.config.save()
-        return {"updated": sorted(updated)}
+            self.store.set_defaults(self.config.build_group_defaults())
+        return {"updated": sorted(f"{section}.{key}" for key in cleaned)}
 
     # ---------------------------------------------------------------- 违禁词
 

@@ -1,309 +1,1026 @@
 {
-  "default": {
-    "description": "群默认配置",
-    "hint": "这里是所有群的默认值。可在 WebUI 面板或用「群务配置」指令为单个群单独覆写；没覆写过的群会一直跟随这里的默认值。",
+  "basic": {
+    "description": "基础设置",
+    "hint": "通知方式、默认禁言区间和成员等级。",
     "type": "object",
+    "collapsed": false,
     "items": {
-      "join_switch": {
-        "description": "进群审核总开关",
-        "hint": "关闭后本群不再自动处理进群申请，也不会推送申请通知。",
-        "type": "bool",
-        "default": true
-      },
-      "join_min_level": {
-        "description": "进群等级门槛",
-        "hint": "申请人 QQ 等级低于该值直接驳回；0 表示不限制。对隐藏了等级的账号视为无法判定，会走人工审核。",
-        "type": "int",
-        "default": 8
-      },
-      "join_max_time": {
-        "description": "进群尝试次数上限",
-        "hint": "同一个人反复申请且都没命中白词，达到该次数后自动拉黑；0 表示不限制。",
-        "type": "int",
-        "default": 3
-      },
-      "join_accept_words": {
-        "description": "进群白词",
-        "hint": "验证问题答案里包含任一白词就自动批准。",
-        "type": "list",
-        "default": []
-      },
-      "join_reject_words": {
-        "description": "进群黑词",
-        "hint": "验证问题答案里包含任一黑词就自动驳回。",
-        "type": "list",
-        "default": []
-      },
-      "join_no_match_reject": {
-        "description": "未命中白词直接驳回",
-        "hint": "开启后没命中白词的申请一律驳回；关闭则转人工审核。",
+      "admin_audit": {
+        "description": "进群申请私聊推送给超管",
+        "hint": "开启后进群申请通知只私聊发给超管，不在群里发。",
         "type": "bool",
         "default": false
-      },
-      "reject_word_block": {
-        "description": "命中黑词顺手拉黑",
-        "type": "bool",
-        "default": false
-      },
-      "block_ids": {
-        "description": "进群黑名单",
-        "hint": "名单内的 QQ 号申请进群时直接驳回。",
-        "type": "list",
-        "default": []
-      },
-      "join_welcome": {
-        "description": "进群欢迎词",
-        "hint": "兼容旧版单条欢迎语。支持 {at}、{nickname}、{group_name}、{user_id} 等占位符；配置多模板时以「欢迎模板」优先。",
-        "type": "string",
-        "default": ""
-      },
-      "welcome_enabled": {
-        "description": "欢迎开关",
-        "hint": "只控制是否发送欢迎消息；关闭后模板和图片保留，入群验证不受影响。可全局默认关闭，再按群覆写开启。",
-        "type": "bool",
-        "default": true
-      },
-      "welcome_templates": {
-        "description": "欢迎模板",
-        "hint": "支持 {at}（@新人）、{nickname}、{group_name}、{member_count}、{join_time} 等占位符。WebUI 每行一条，也可用「||」分隔；群内指令用「||」分隔。非空时优先于旧「进群欢迎词」。",
-        "type": "list",
-        "list_style": "text",
-        "default": []
-      },
-      "welcome_mode": {
-        "description": "欢迎模板模式",
-        "hint": "随机=每次随机选一条；顺序=按顺序轮播。",
-        "type": "string",
-        "default": "随机",
-        "options": [
-          "随机",
-          "顺序"
-        ]
-      },
-      "welcome_images": {
-        "description": "欢迎图片",
-        "hint": "支持图片 URL、本地路径或 file:// 路径，可配置多张并按顺序追加到欢迎语后。WebUI 每行一张，也可用「||」分隔。",
-        "type": "list",
-        "list_style": "text",
-        "default": []
-      },
-      "welcome_delay": {
-        "description": "欢迎延迟秒数",
-        "hint": "0 表示立即发送，范围 0~300 秒。开启入群验证时，延迟会在验证通过后生效。",
-        "type": "int",
-        "default": 0,
-        "slider": {
-          "min": 0,
-          "max": 300,
-          "step": 1
-        }
-      },
-      "welcome_verify": {
-        "description": "入群算术验证",
-        "hint": "开启后新人需在群里回复纯数字答案；验证期间会跳过「进群禁言」，否则新人无法回答。",
-        "type": "bool",
-        "default": false
-      },
-      "welcome_verify_timeout": {
-        "description": "验证超时秒数",
-        "hint": "范围 15~3600 秒，超时后按「验证失败动作」处理。",
-        "type": "int",
-        "default": 120,
-        "slider": {
-          "min": 15,
-          "max": 3600,
-          "step": 15
-        }
-      },
-      "welcome_verify_max_attempts": {
-        "description": "验证答错上限",
-        "hint": "达到上限后按「验证失败动作」处理；0 表示不限次数。",
-        "type": "int",
-        "default": 3,
-        "slider": {
-          "min": 0,
-          "max": 10,
-          "step": 1
-        }
-      },
-      "welcome_verify_timeout_action": {
-        "description": "验证失败动作",
-        "hint": "超时或答错达到上限后的处理方式。踢出并拉黑会写入本群「进群黑名单」。",
-        "type": "string",
-        "default": "踢出",
-        "options": [
-          "踢出",
-          "踢出并拉黑",
-          "仅提醒"
-        ]
-      },
-      "join_ban_time": {
-        "description": "新人进群禁言时长（秒）",
-        "hint": "0 表示不禁言。",
-        "type": "int",
-        "default": 0
-      },
-      "leave_notify": {
-        "description": "主动退群通知",
-        "type": "bool",
-        "default": false
-      },
-      "leave_block": {
-        "description": "主动退群自动拉黑",
-        "type": "bool",
-        "default": false
-      },
-      "leave_farewell_enabled": {
-        "description": "退群告别消息",
-        "hint": "默认关闭。开启后主动退群时发送自定义告别消息；未配置模板时使用内置文案。会优先于「主动退群通知」，「主动退群自动拉黑」仍独立生效。",
-        "type": "bool",
-        "default": false
-      },
-      "leave_farewell_templates": {
-        "description": "退群告别模板",
-        "hint": "支持 {nickname}、{user_id}、{group_name}、{member_count}、{leave_time} 等占位符。WebUI 每行一条，也可用「||」分隔；群内指令用「||」分隔。留空时使用内置告别文案。",
-        "type": "list",
-        "list_style": "text",
-        "default": []
-      },
-      "leave_farewell_mode": {
-        "description": "退群告别模式",
-        "hint": "随机=每次随机选一条；顺序=按顺序轮播。",
-        "type": "string",
-        "default": "随机",
-        "options": [
-          "随机",
-          "顺序"
-        ]
-      },
-      "leave_farewell_images": {
-        "description": "退群告别图片",
-        "hint": "支持图片 URL、本地路径或 file:// 路径，可配置多张并按顺序追加到告别语后。WebUI 每行一张，也可用「||」分隔。",
-        "type": "list",
-        "list_style": "text",
-        "default": []
-      },
-      "leave_farewell_delay": {
-        "description": "退群告别延迟秒数",
-        "hint": "0 表示立即发送，范围 0~300 秒。延迟期间关闭本群告别后，到期不会补发。",
-        "type": "int",
-        "default": 0,
-        "slider": {
-          "min": 0,
-          "max": 300,
-          "step": 1
-        }
-      },
-      "builtin_ban": {
-        "description": "启用内置禁词表",
-        "hint": "使用插件自带的敏感词库（约两千条）。",
-        "type": "bool",
-        "default": false
-      },
-      "custom_ban_words": {
-        "description": "自定义违禁词",
-        "type": "list",
-        "default": []
-      },
-      "word_ban_time": {
-        "description": "违禁词禁言时长（秒）",
-        "hint": "0 表示只撤回不禁言。",
-        "type": "int",
-        "default": 360
-      },
-      "word_match_mode": {
-        "description": "违禁词匹配方式",
-        "hint": "包含匹配=只要出现子串就算命中（最严，易误伤）；整词匹配=按词边界匹配，中文按连续汉字段切分；正则匹配=把每条违禁词当正则表达式。",
-        "type": "string",
-        "default": "包含匹配",
-        "options": [
-          "包含匹配",
-          "整词匹配",
-          "正则匹配"
-        ]
-      },
-      "word_action": {
-        "description": "命中违禁词的处理动作",
-        "type": "string",
-        "default": "撤回并禁言",
-        "options": [
-          "仅撤回",
-          "撤回并禁言",
-          "仅提醒"
-        ]
-      },
-      "word_exempt_level": {
-        "description": "违禁词豁免等级",
-        "hint": "该权限等级及以上的人不受违禁词检测约束。",
-        "type": "string",
-        "default": "管理员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "word_whitelist": {
-        "description": "违禁词白名单短语",
-        "hint": "消息中包含这些短语时跳过检测，用来消解误伤。",
-        "type": "list",
-        "default": []
-      },
-      "spamming_ban_time": {
-        "description": "刷屏禁言时长（秒）",
-        "hint": "0 表示关闭刷屏检测。",
-        "type": "int",
-        "default": 0
-      },
-      "spamming_count": {
-        "description": "刷屏判定条数",
-        "hint": "在「刷屏判定间隔」内连续发这么多条即判定刷屏。",
-        "type": "int",
-        "default": 5,
-        "slider": {
-          "min": 2,
-          "max": 30,
-          "step": 1
-        }
-      },
-      "spamming_interval": {
-        "description": "刷屏判定间隔（秒）",
-        "hint": "相邻两条消息间隔小于该值才计入刷屏。",
-        "type": "float",
-        "default": 0.5
       },
       "random_ban_time": {
-        "description": "随机禁言区间（秒）",
-        "hint": "格式 最小~最大，例如 30~300。不带秒数的「禁言 @某人」会在该区间随机取值。留空则跟随全局设置。",
+        "description": "全局随机禁言区间（秒）",
+        "hint": "格式 最小~最大。群级设置为空时使用这里的值。",
         "type": "string",
-        "default": ""
+        "default": "30~300"
+      },
+      "level_threshold": {
+        "description": "「高等级成员」的群等级门槛",
+        "hint": "群等级达到该值的普通成员，被视为「高等级成员」权限。",
+        "type": "int",
+        "default": 50,
+        "slider": {
+          "min": 1,
+          "max": 200,
+          "step": 1
+        }
       }
     }
   },
-  "admin_audit": {
-    "description": "进群申请私聊推送给超管",
-    "hint": "开启后进群申请通知只私聊发给超管，不在群里发。",
-    "type": "bool",
-    "default": false
-  },
-  "random_ban_time": {
-    "description": "全局随机禁言区间（秒）",
-    "hint": "格式 最小~最大。群级设置为空时使用这里的值。",
-    "type": "string",
-    "default": "30~300"
-  },
-  "level_threshold": {
-    "description": "「高等级成员」的群等级门槛",
-    "hint": "群等级达到该值的普通成员，被视为「高等级成员」权限。",
-    "type": "int",
-    "default": 50,
-    "slider": {
-      "min": 0,
-      "max": 200,
-      "step": 1
+  "llm": {
+    "description": "大模型工具",
+    "hint": "开启后，机器人可在聊天中调用群工具；仍会检查用户身份和配置权限。",
+    "type": "object",
+    "collapsed": true,
+    "items": {
+      "enable_llm_tools": {
+        "description": "允许大模型调用群工具",
+        "hint": "关闭后大模型无法调用禁言/踢人等工具，只有人工指令可用。",
+        "type": "bool",
+        "default": false
+      }
     }
+  },
+  "default": {
+    "description": "各群默认设置",
+    "hint": "未单独设置的群使用这里的值；单群可在插件面板或群内指令中修改。",
+    "type": "object",
+    "items": {
+      "join": {
+        "description": "进群审核",
+        "hint": "自动处理申请、入群门槛与黑白名单。",
+        "type": "object",
+        "collapsed": true,
+        "items": {
+          "join_switch": {
+            "description": "进群审核总开关",
+            "hint": "关闭后本群不再自动处理进群申请，也不会推送申请通知。",
+            "type": "bool",
+            "default": true
+          },
+          "join_min_level": {
+            "description": "进群等级门槛",
+            "hint": "申请人 QQ 等级低于该值直接驳回；0 表示不限制。对隐藏了等级的账号视为无法判定，会走人工审核。",
+            "type": "int",
+            "default": 8
+          },
+          "join_max_time": {
+            "description": "进群尝试次数上限",
+            "hint": "同一个人反复申请且都没命中白词，达到该次数后自动拉黑；0 表示不限制。",
+            "type": "int",
+            "default": 3
+          },
+          "join_accept_words": {
+            "description": "进群白词",
+            "hint": "验证问题答案里包含任一白词就自动批准。",
+            "type": "list",
+            "default": []
+          },
+          "join_reject_words": {
+            "description": "进群黑词",
+            "hint": "验证问题答案里包含任一黑词就自动驳回。",
+            "type": "list",
+            "default": []
+          },
+          "join_no_match_reject": {
+            "description": "未命中白词直接驳回",
+            "hint": "开启后没命中白词的申请一律驳回；关闭则转人工审核。",
+            "type": "bool",
+            "default": false
+          },
+          "reject_word_block": {
+            "description": "命中黑词顺手拉黑",
+            "type": "bool",
+            "default": false
+          },
+          "block_ids": {
+            "description": "进群黑名单",
+            "hint": "名单内的 QQ 号申请进群时直接驳回。",
+            "type": "list",
+            "default": []
+          }
+        }
+      },
+      "welcome": {
+        "description": "欢迎消息",
+        "hint": "新人入群后发送的文字和图片。",
+        "type": "object",
+        "collapsed": true,
+        "items": {
+          "welcome_enabled": {
+            "description": "欢迎开关",
+            "hint": "只控制是否发送欢迎消息；关闭后模板和图片保留，入群验证不受影响。可全局默认关闭，再按群覆写开启。",
+            "type": "bool",
+            "default": true
+          },
+          "welcome_templates": {
+            "description": "欢迎模板",
+            "hint": "支持 {at}（@新人）、{nickname}、{group_name}、{member_count}、{join_time} 等占位符。WebUI 每行一条，也可用「||」分隔；群内指令用「||」分隔。非空时优先于旧「进群欢迎词」。",
+            "type": "list",
+            "list_style": "text",
+            "default": []
+          },
+          "welcome_mode": {
+            "description": "欢迎模板模式",
+            "hint": "随机=每次随机选一条；顺序=按顺序轮播。",
+            "type": "string",
+            "default": "随机",
+            "options": [
+              "随机",
+              "顺序"
+            ]
+          },
+          "welcome_images": {
+            "description": "欢迎图片",
+            "hint": "支持图片 URL、本地路径或 file:// 路径，可配置多张并按顺序追加到欢迎语后。WebUI 每行一张，也可用「||」分隔。",
+            "type": "list",
+            "list_style": "text",
+            "default": []
+          },
+          "welcome_delay": {
+            "description": "欢迎延迟秒数",
+            "hint": "0 表示立即发送，范围 0~300 秒。开启入群验证时，延迟会在验证通过后生效。",
+            "type": "int",
+            "default": 0,
+            "slider": {
+              "min": 0,
+              "max": 300,
+              "step": 1
+            }
+          },
+          "join_welcome": {
+            "description": "备用欢迎词",
+            "hint": "没有设置欢迎模板时使用。支持 {at}、{nickname}、{group_name}、{user_id}。",
+            "type": "string",
+            "default": ""
+          }
+        }
+      },
+      "verification": {
+        "description": "新人验证与禁言",
+        "hint": "先完成算术验证，再发送欢迎；开启验证时不执行进群禁言。",
+        "type": "object",
+        "collapsed": true,
+        "items": {
+          "welcome_verify": {
+            "description": "入群算术验证",
+            "hint": "开启后新人需在群里回复纯数字答案；验证期间会跳过「进群禁言」，否则新人无法回答。",
+            "type": "bool",
+            "default": false
+          },
+          "welcome_verify_timeout": {
+            "description": "验证超时秒数",
+            "hint": "范围 15~3600 秒，超时后按「验证失败动作」处理。",
+            "type": "int",
+            "default": 120,
+            "slider": {
+              "min": 15,
+              "max": 3600,
+              "step": 15
+            }
+          },
+          "welcome_verify_max_attempts": {
+            "description": "验证答错上限",
+            "hint": "达到上限后按「验证失败动作」处理；0 表示不限次数。",
+            "type": "int",
+            "default": 3,
+            "slider": {
+              "min": 0,
+              "max": 10,
+              "step": 1
+            }
+          },
+          "welcome_verify_timeout_action": {
+            "description": "验证失败动作",
+            "hint": "超时或答错达到上限后的处理方式。踢出并拉黑会写入本群「进群黑名单」。",
+            "type": "string",
+            "default": "踢出",
+            "options": [
+              "踢出",
+              "踢出并拉黑",
+              "仅提醒"
+            ]
+          },
+          "join_ban_time": {
+            "description": "新人进群禁言时长（秒）",
+            "hint": "0 表示不禁言。",
+            "type": "int",
+            "default": 0
+          }
+        }
+      },
+      "leave": {
+        "description": "退群处理",
+        "hint": "主动退群的告别消息、通知与黑名单。",
+        "type": "object",
+        "collapsed": true,
+        "items": {
+          "leave_farewell_enabled": {
+            "description": "退群告别消息",
+            "hint": "默认关闭。开启后主动退群时发送自定义告别消息；未配置模板时使用内置文案。会优先于「主动退群通知」，「主动退群自动拉黑」仍独立生效。",
+            "type": "bool",
+            "default": false
+          },
+          "leave_farewell_templates": {
+            "description": "退群告别模板",
+            "hint": "支持 {nickname}、{user_id}、{group_name}、{member_count}、{leave_time} 等占位符。WebUI 每行一条，也可用「||」分隔；群内指令用「||」分隔。留空时使用内置告别文案。",
+            "type": "list",
+            "list_style": "text",
+            "default": []
+          },
+          "leave_farewell_mode": {
+            "description": "退群告别模式",
+            "hint": "随机=每次随机选一条；顺序=按顺序轮播。",
+            "type": "string",
+            "default": "随机",
+            "options": [
+              "随机",
+              "顺序"
+            ]
+          },
+          "leave_farewell_images": {
+            "description": "退群告别图片",
+            "hint": "支持图片 URL、本地路径或 file:// 路径，可配置多张并按顺序追加到告别语后。WebUI 每行一张，也可用「||」分隔。",
+            "type": "list",
+            "list_style": "text",
+            "default": []
+          },
+          "leave_farewell_delay": {
+            "description": "退群告别延迟秒数",
+            "hint": "0 表示立即发送，范围 0~300 秒。延迟期间关闭本群告别后，到期不会补发。",
+            "type": "int",
+            "default": 0,
+            "slider": {
+              "min": 0,
+              "max": 300,
+              "step": 1
+            }
+          },
+          "leave_notify": {
+            "description": "主动退群通知",
+            "type": "bool",
+            "default": false
+          },
+          "leave_block": {
+            "description": "主动退群自动拉黑",
+            "type": "bool",
+            "default": false
+          }
+        }
+      },
+      "words": {
+        "description": "违禁词治理",
+        "hint": "按关键词或正则匹配消息，并按配置处理。",
+        "type": "object",
+        "collapsed": true,
+        "items": {
+          "builtin_ban": {
+            "description": "启用内置禁词表",
+            "hint": "使用插件自带的敏感词库（约两千条）。",
+            "type": "bool",
+            "default": false
+          },
+          "custom_ban_words": {
+            "description": "自定义违禁词",
+            "type": "list",
+            "default": []
+          },
+          "word_match_mode": {
+            "description": "违禁词匹配方式",
+            "hint": "包含匹配=只要出现子串就算命中（最严，易误伤）；整词匹配=按词边界匹配，中文按连续汉字段切分；正则匹配=把每条违禁词当正则表达式。",
+            "type": "string",
+            "default": "包含匹配",
+            "options": [
+              "包含匹配",
+              "整词匹配",
+              "正则匹配"
+            ]
+          },
+          "word_action": {
+            "description": "命中违禁词的处理动作",
+            "type": "string",
+            "default": "撤回并禁言",
+            "options": [
+              "仅撤回",
+              "撤回并禁言",
+              "仅提醒"
+            ]
+          },
+          "word_ban_time": {
+            "description": "违禁词禁言时长（秒）",
+            "hint": "0 表示只撤回不禁言。",
+            "type": "int",
+            "default": 360
+          },
+          "word_exempt_level": {
+            "description": "违禁词豁免等级",
+            "hint": "该权限等级及以上的人不受违禁词检测约束。",
+            "type": "string",
+            "default": "管理员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "word_whitelist": {
+            "description": "违禁词白名单短语",
+            "hint": "消息中包含这些短语时跳过检测，用来消解误伤。",
+            "type": "list",
+            "default": []
+          }
+        }
+      },
+      "spam": {
+        "description": "刷屏与禁言",
+        "hint": "刷屏判定和本群随机禁言区间。",
+        "type": "object",
+        "collapsed": true,
+        "items": {
+          "spamming_ban_time": {
+            "description": "刷屏禁言时长（秒）",
+            "hint": "0 表示关闭刷屏检测。",
+            "type": "int",
+            "default": 0
+          },
+          "spamming_count": {
+            "description": "刷屏判定条数",
+            "hint": "在「刷屏判定间隔」内连续发这么多条即判定刷屏。",
+            "type": "int",
+            "default": 5,
+            "slider": {
+              "min": 2,
+              "max": 30,
+              "step": 1
+            }
+          },
+          "spamming_interval": {
+            "description": "刷屏判定间隔（秒）",
+            "hint": "相邻两条消息间隔小于该值才计入刷屏。",
+            "type": "float",
+            "default": 0.5
+          },
+          "random_ban_time": {
+            "description": "随机禁言区间（秒）",
+            "hint": "格式 最小~最大，例如 30~300。不带秒数的「禁言 @某人」会在该区间随机取值。留空则跟随全局设置。",
+            "type": "string",
+            "default": ""
+          }
+        }
+      }
+    },
+    "collapsed": true
+  },
+  "perms": {
+    "description": "使用权限",
+    "hint": "每项表示最低使用身份：超管 > 群主 > 管理员 > 高等级成员 > 成员。",
+    "type": "object",
+    "items": {
+      "configuration": {
+        "description": "配置管理",
+        "hint": "",
+        "type": "object",
+        "collapsed": true,
+        "items": {
+          "set_config": {
+            "description": "群管配置",
+            "type": "string",
+            "default": "管理员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "reset_config": {
+            "description": "群管重置",
+            "type": "string",
+            "default": "管理员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          }
+        }
+      },
+      "members": {
+        "description": "成员与群名片",
+        "hint": "",
+        "type": "object",
+        "collapsed": true,
+        "items": {
+          "admin": {
+            "description": "上管 / 下管",
+            "type": "string",
+            "default": "群主",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "set_group_card": {
+            "description": "改名（改群昵称）",
+            "type": "string",
+            "default": "管理员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "set_group_special_title": {
+            "description": "改头衔（给别人设头衔）",
+            "type": "string",
+            "default": "管理员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "set_group_special_title_me": {
+            "description": "申请头衔（给自己设头衔）",
+            "type": "string",
+            "default": "成员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "set_group_kick": {
+            "description": "踢了",
+            "type": "string",
+            "default": "管理员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "set_group_block": {
+            "description": "群拉黑",
+            "type": "string",
+            "default": "管理员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "get_group_member_list": {
+            "description": "群友信息",
+            "type": "string",
+            "default": "成员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "clear_group_member": {
+            "description": "清理群友",
+            "type": "string",
+            "default": "管理员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          }
+        }
+      },
+      "moderation": {
+        "description": "禁言与消息治理",
+        "hint": "",
+        "type": "object",
+        "collapsed": true,
+        "items": {
+          "set_group_ban": {
+            "description": "禁言",
+            "type": "string",
+            "default": "管理员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "self_ban": {
+            "description": "禁我（自我禁言）",
+            "type": "string",
+            "default": "成员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "cancel_group_ban": {
+            "description": "解禁",
+            "type": "string",
+            "default": "管理员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "whole_ban": {
+            "description": "全禁（全体禁言）",
+            "type": "string",
+            "default": "管理员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "word_ban": {
+            "description": "禁词禁言 / 设置禁词 / 内置禁词",
+            "type": "string",
+            "default": "管理员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "spamming": {
+            "description": "刷屏禁言",
+            "type": "string",
+            "default": "管理员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "delete_msg": {
+            "description": "撤回",
+            "type": "string",
+            "default": "成员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "curfew": {
+            "description": "开启宵禁 / 关闭宵禁",
+            "type": "string",
+            "default": "管理员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "shut_list": {
+            "description": "禁言列表",
+            "type": "string",
+            "default": "成员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "undo": {
+            "description": "撤销（回滚最近一次禁言/踢人/拉黑）",
+            "type": "string",
+            "default": "管理员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          }
+        }
+      },
+      "join": {
+        "description": "进退群与欢迎",
+        "hint": "",
+        "type": "object",
+        "collapsed": true,
+        "items": {
+          "join": {
+            "description": "进群审核相关设置指令",
+            "type": "string",
+            "default": "管理员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "approve": {
+            "description": "批准 / 驳回 / 待审进群",
+            "type": "string",
+            "default": "高等级成员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "welcome": {
+            "description": "进群欢迎 / 进群禁言",
+            "type": "string",
+            "default": "管理员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "leave": {
+            "description": "退群通知 / 退群告别 / 退群拉黑",
+            "type": "string",
+            "default": "管理员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          }
+        }
+      },
+      "vote": {
+        "description": "投票禁言",
+        "hint": "",
+        "type": "object",
+        "collapsed": true,
+        "items": {
+          "vote_start": {
+            "description": "投票禁言（发起投票）",
+            "hint": "只控制谁能发起一场投票；群友表态的权限由下一项单独控制。",
+            "type": "string",
+            "default": "管理员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "vote": {
+            "description": "赞同禁言 / 反对禁言（参与投票）",
+            "hint": "默认开放给全体群成员；贴表情计票也遵循群成员参与的设计。",
+            "type": "string",
+            "default": "成员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          }
+        }
+      },
+      "group": {
+        "description": "群资料与公告",
+        "hint": "",
+        "type": "object",
+        "collapsed": true,
+        "items": {
+          "at_all": {
+            "description": "全体成员（@全体成员通知）",
+            "type": "string",
+            "default": "管理员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "send_group_notice": {
+            "description": "发布群公告",
+            "type": "string",
+            "default": "管理员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "get_group_notice": {
+            "description": "群公告",
+            "type": "string",
+            "default": "成员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "del_group_notice": {
+            "description": "删除群公告",
+            "type": "string",
+            "default": "管理员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "set_group_portrait": {
+            "description": "设置群头像",
+            "type": "string",
+            "default": "管理员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "set_group_name": {
+            "description": "设置群名",
+            "type": "string",
+            "default": "管理员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "group_info": {
+            "description": "群信息",
+            "type": "string",
+            "default": "成员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "group_policy": {
+            "description": "群管理策略（加群 / 搜索 / 邀请 / 新成员历史）",
+            "type": "string",
+            "default": "管理员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "group_honor": {
+            "description": "群荣誉（龙王 / 群榜单）",
+            "type": "string",
+            "default": "成员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "group_todo": {
+            "description": "群待办（查看 / 设置 / 完成 / 取消）",
+            "type": "string",
+            "default": "管理员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "essence": {
+            "description": "设精 / 移精",
+            "type": "string",
+            "default": "成员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "get_essence_msg_list": {
+            "description": "群精华",
+            "type": "string",
+            "default": "成员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          }
+        }
+      },
+      "files": {
+        "description": "群文件",
+        "hint": "",
+        "type": "object",
+        "collapsed": true,
+        "items": {
+          "upload_group_file": {
+            "description": "上传群文件",
+            "type": "string",
+            "default": "成员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "delete_group_file": {
+            "description": "删除群文件",
+            "type": "string",
+            "default": "管理员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "manage_group_file": {
+            "description": "管理群文件（移动 / 改名 / 整理 / 文件夹操作）",
+            "type": "string",
+            "default": "管理员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "view_group_file": {
+            "description": "查看群文件",
+            "type": "string",
+            "default": "成员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          }
+        }
+      },
+      "album": {
+        "description": "群相册",
+        "hint": "",
+        "type": "object",
+        "collapsed": true,
+        "items": {
+          "album_upload": {
+            "description": "上传群相册",
+            "type": "string",
+            "default": "成员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "album_view": {
+            "description": "查看群相册",
+            "type": "string",
+            "default": "成员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "album_delete": {
+            "description": "删除相册图片",
+            "type": "string",
+            "default": "管理员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          }
+        }
+      },
+      "extras": {
+        "description": "审计与声聊",
+        "hint": "",
+        "type": "object",
+        "collapsed": true,
+        "items": {
+          "audit_view": {
+            "description": "操作日志",
+            "type": "string",
+            "default": "管理员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          },
+          "voice": {
+            "description": "AI 声聊（让机器人念台词）",
+            "type": "string",
+            "default": "成员",
+            "options": [
+              "超管",
+              "群主",
+              "管理员",
+              "高等级成员",
+              "成员"
+            ]
+          }
+        }
+      }
+    },
+    "collapsed": true
   },
   "vote_ban": {
     "description": "投票禁言",
@@ -312,12 +1029,22 @@
       "ttl": {
         "description": "投票有效期（秒）",
         "type": "int",
-        "default": 120
+        "default": 120,
+        "slider": {
+          "min": 10,
+          "max": 3600,
+          "step": 10
+        }
       },
       "threshold": {
         "description": "通过/否决所需票数",
         "type": "int",
-        "default": 3
+        "default": 3,
+        "slider": {
+          "min": 1,
+          "max": 100,
+          "step": 1
+        }
       },
       "mode": {
         "description": "计票方式",
@@ -347,7 +1074,8 @@
         "type": "bool",
         "default": false
       }
-    }
+    },
+    "collapsed": true
   },
   "safety": {
     "description": "安全与限流",
@@ -358,12 +1086,22 @@
         "description": "批量操作间隔（秒）",
         "hint": "批量踢人/撤回时每次调用之间的间隔。",
         "type": "float",
-        "default": 0.4
+        "default": 0.4,
+        "slider": {
+          "min": 0,
+          "max": 10,
+          "step": 0.1
+        }
       },
       "max_batch_kick": {
         "description": "单次清理群友上限（人）",
         "type": "int",
-        "default": 50
+        "default": 50,
+        "slider": {
+          "min": 1,
+          "max": 500,
+          "step": 1
+        }
       },
       "at_targets_on_clear": {
         "description": "清理群友时 @ 待清理成员",
@@ -375,9 +1113,15 @@
         "description": "撤销有效期（秒）",
         "hint": "「撤销」指令可回滚多久以内的禁言/踢人/拉黑操作。",
         "type": "int",
-        "default": 900
+        "default": 900,
+        "slider": {
+          "min": 10,
+          "max": 86400,
+          "step": 10
+        }
       }
-    }
+    },
+    "collapsed": true
   },
   "audit": {
     "description": "操作审计",
@@ -392,9 +1136,15 @@
       "retain_days": {
         "description": "日志保留天数",
         "type": "int",
-        "default": 30
+        "default": 30,
+        "slider": {
+          "min": 1,
+          "max": 365,
+          "step": 1
+        }
       }
-    }
+    },
+    "collapsed": true
   },
   "album": {
     "description": "群相册",
@@ -467,43 +1217,8 @@
           "step": 1
         }
       }
-    }
-  },
-  "fonts": {
-    "description": "字体",
-    "hint": "怪话图渲染需要中文字体。默认会依次尝试：自定义路径 → 插件数据目录 → 系统字体。",
-    "type": "object",
-    "items": {
-      "custom_emoji_font_path": {
-        "description": "自定义彩色 emoji 字体路径",
-        "hint": "留空表示自动查找（Windows seguiemj、macOS Apple Color Emoji、Linux NotoColorEmoji）。找不到时 emoji 会用正文字体绘制。",
-        "type": "string",
-        "default": ""
-      },
-      "custom_font_path": {
-        "description": "自定义常规字体路径",
-        "hint": "留空表示自动查找。",
-        "type": "string",
-        "default": ""
-      },
-      "custom_font_bold_path": {
-        "description": "自定义粗体字体路径",
-        "type": "string",
-        "default": ""
-      },
-      "auto_download": {
-        "description": "找不到字体时自动下载",
-        "hint": "默认关闭。开启前请确认下载源可信。",
-        "type": "bool",
-        "default": false
-      },
-      "download_manifest": {
-        "description": "字体清单地址",
-        "hint": "仅在开启自动下载时使用，需返回带 sha256 校验的 JSON 清单。",
-        "type": "string",
-        "default": "https://assets.foolsclub.xyz/astrbot/fonts/font_manifest.json"
-      }
-    }
+    },
+    "collapsed": true
   },
   "output": {
     "description": "回复排版",
@@ -541,7 +1256,8 @@
           "step": 1
         }
       }
-    }
+    },
+    "collapsed": true
   },
   "voice": {
     "description": "AI 声聊",
@@ -559,591 +1275,44 @@
         "type": "int",
         "default": 1
       }
-    }
+    },
+    "collapsed": true
   },
-  "llm_get_msg_count": {
-    "description": "LLM 取证消息条数",
-    "hint": "大模型调用管理工具前，回溯查看目标用户最近多少条发言作为依据。",
-    "type": "int",
-    "default": 10
-  },
-  "enable_llm_tools": {
-    "description": "开放管理能力给大模型",
-    "hint": "关闭后大模型无法调用禁言/踢人等工具，只有人工指令可用。",
-    "type": "bool",
-    "default": false
-  },
-  "perms": {
-    "description": "指令权限",
-    "hint": "每条指令要求的最低权限等级。超管 > 群主 > 管理员 > 高等级成员 > 成员。",
+  "fonts": {
+    "description": "字体",
+    "hint": "怪话图渲染需要中文字体。默认会依次尝试：自定义路径 → 插件数据目录 → 系统字体。",
     "type": "object",
     "items": {
-      "set_config": {
-        "description": "群管配置",
+      "custom_emoji_font_path": {
+        "description": "自定义彩色 emoji 字体路径",
+        "hint": "留空表示自动查找（Windows seguiemj、macOS Apple Color Emoji、Linux NotoColorEmoji）。找不到时 emoji 会用正文字体绘制。",
         "type": "string",
-        "default": "管理员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
+        "default": ""
       },
-      "reset_config": {
-        "description": "群管重置",
+      "custom_font_path": {
+        "description": "自定义常规字体路径",
+        "hint": "留空表示自动查找。",
         "type": "string",
-        "default": "管理员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
+        "default": ""
       },
-      "set_group_ban": {
-        "description": "禁言",
+      "custom_font_bold_path": {
+        "description": "自定义粗体字体路径",
         "type": "string",
-        "default": "管理员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
+        "default": ""
       },
-      "self_ban": {
-        "description": "禁我（自我禁言）",
-        "type": "string",
-        "default": "成员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
+      "auto_download": {
+        "description": "找不到字体时自动下载",
+        "hint": "默认关闭。开启前请确认下载源可信。",
+        "type": "bool",
+        "default": false
       },
-      "cancel_group_ban": {
-        "description": "解禁",
+      "download_manifest": {
+        "description": "字体清单地址",
+        "hint": "仅在开启自动下载时使用，需返回带 sha256 校验的 JSON 清单。",
         "type": "string",
-        "default": "管理员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "whole_ban": {
-        "description": "全禁（全体禁言）",
-        "type": "string",
-        "default": "管理员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "at_all": {
-        "description": "全体成员（@全体成员通知）",
-        "type": "string",
-        "default": "管理员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "set_group_card": {
-        "description": "改名（改群昵称）",
-        "type": "string",
-        "default": "管理员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "set_group_special_title": {
-        "description": "改头衔（给别人设头衔）",
-        "type": "string",
-        "default": "管理员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "set_group_special_title_me": {
-        "description": "申请头衔（给自己设头衔）",
-        "type": "string",
-        "default": "成员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "set_group_kick": {
-        "description": "踢了",
-        "type": "string",
-        "default": "管理员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "set_group_block": {
-        "description": "群拉黑",
-        "type": "string",
-        "default": "管理员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "admin": {
-        "description": "上管 / 下管",
-        "type": "string",
-        "default": "群主",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "essence": {
-        "description": "设精 / 移精",
-        "type": "string",
-        "default": "成员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "get_essence_msg_list": {
-        "description": "群精华",
-        "type": "string",
-        "default": "成员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "delete_msg": {
-        "description": "撤回",
-        "type": "string",
-        "default": "成员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "send_group_notice": {
-        "description": "发布群公告",
-        "type": "string",
-        "default": "管理员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "get_group_notice": {
-        "description": "群公告",
-        "type": "string",
-        "default": "成员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "del_group_notice": {
-        "description": "删除群公告",
-        "type": "string",
-        "default": "管理员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "set_group_portrait": {
-        "description": "设置群头像",
-        "type": "string",
-        "default": "管理员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "set_group_name": {
-        "description": "设置群名",
-        "type": "string",
-        "default": "管理员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "word_ban": {
-        "description": "禁词禁言 / 设置禁词 / 内置禁词",
-        "type": "string",
-        "default": "管理员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "spamming": {
-        "description": "刷屏禁言",
-        "type": "string",
-        "default": "管理员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "vote_start": {
-        "description": "投票禁言（发起投票）",
-        "hint": "只控制谁能发起一场投票；群友表态的权限由下一项单独控制。",
-        "type": "string",
-        "default": "管理员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "vote": {
-        "description": "赞同禁言 / 反对禁言（参与投票）",
-        "hint": "默认开放给全体群成员；贴表情计票也遵循群成员参与的设计。",
-        "type": "string",
-        "default": "成员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "curfew": {
-        "description": "开启宵禁 / 关闭宵禁",
-        "type": "string",
-        "default": "管理员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "join": {
-        "description": "进群审核相关设置指令",
-        "type": "string",
-        "default": "管理员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "approve": {
-        "description": "批准 / 驳回 / 待审进群",
-        "type": "string",
-        "default": "高等级成员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "welcome": {
-        "description": "进群欢迎 / 进群禁言",
-        "type": "string",
-        "default": "管理员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "leave": {
-        "description": "退群通知 / 退群告别 / 退群拉黑",
-        "type": "string",
-        "default": "管理员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "get_group_member_list": {
-        "description": "群友信息",
-        "type": "string",
-        "default": "成员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "clear_group_member": {
-        "description": "清理群友",
-        "type": "string",
-        "default": "管理员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "group_info": {
-        "description": "群信息",
-        "type": "string",
-        "default": "成员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "group_policy": {
-        "description": "群管理策略（加群 / 搜索 / 邀请 / 新成员历史）",
-        "type": "string",
-        "default": "管理员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "group_honor": {
-        "description": "群荣誉（龙王 / 群榜单）",
-        "type": "string",
-        "default": "成员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "shut_list": {
-        "description": "禁言列表",
-        "type": "string",
-        "default": "成员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "group_todo": {
-        "description": "群待办（查看 / 设置 / 完成 / 取消）",
-        "type": "string",
-        "default": "管理员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "upload_group_file": {
-        "description": "上传群文件",
-        "type": "string",
-        "default": "成员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "delete_group_file": {
-        "description": "删除群文件",
-        "type": "string",
-        "default": "管理员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "manage_group_file": {
-        "description": "管理群文件（移动 / 改名 / 整理 / 文件夹操作）",
-        "type": "string",
-        "default": "管理员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "view_group_file": {
-        "description": "查看群文件",
-        "type": "string",
-        "default": "成员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "album_upload": {
-        "description": "上传群相册",
-        "type": "string",
-        "default": "成员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "album_view": {
-        "description": "查看群相册",
-        "type": "string",
-        "default": "成员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "album_delete": {
-        "description": "删除相册图片",
-        "type": "string",
-        "default": "管理员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "audit_view": {
-        "description": "操作日志",
-        "type": "string",
-        "default": "管理员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "undo": {
-        "description": "撤销（回滚最近一次禁言/踢人/拉黑）",
-        "type": "string",
-        "default": "管理员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
-      },
-      "voice": {
-        "description": "AI 声聊（让机器人念台词）",
-        "type": "string",
-        "default": "成员",
-        "options": [
-          "超管",
-          "群主",
-          "管理员",
-          "高等级成员",
-          "成员"
-        ]
+        "default": "https://assets.foolsclub.xyz/astrbot/fonts/font_manifest.json"
       }
-    }
+    },
+    "collapsed": true
   }
 }

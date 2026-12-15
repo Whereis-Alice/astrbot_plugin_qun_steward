@@ -1,4 +1,4 @@
-/* 群务管家 WebUI —— 纯原生 JS，无外部依赖。
+/* 爱丽丝群工具 WebUI —— 纯原生 JS，无外部依赖。
  * 数据全部来自插件自身的 Web API（web/api.py），通过 AstrBot 注入的
  * window.AstrBotPluginPage 访问，因此不需要手动处理鉴权与路径前缀。
  *
@@ -44,7 +44,7 @@
   var state = {
     view: "overview",
     version: "",
-    displayName: "群务管家",
+    displayName: "爱丽丝群工具",
     fields: [],
     groups: [],
     groupIndex: {},
@@ -833,28 +833,6 @@
   function renderSettings(body, actions) {
     return apiGet("settings").then(function (data) {
       clear(body);
-
-      var scalarFields = (data.scalars || []).map(function (item) {
-        return { field: item.key, label: item.label, type: item.type, hint: item.hint, options: item.options || [], default: item.value };
-      });
-      var scalarValues = {};
-      (data.scalars || []).forEach(function (item) { scalarValues[item.key] = item.value; });
-      var scalarForm = buildFieldForm(scalarFields, scalarValues, null);
-      var scalarBtn = el("button", { class: "btn primary", type: "button", text: t("common.save", "保存改动") });
-      scalarBtn.addEventListener("click", function () {
-        var changes = scalarForm.collect();
-        if (!Object.keys(changes).length) { toast(t("common.noChange", "没有需要保存的改动")); return; }
-        scalarBtn.disabled = true;
-        apiPost("settings/save", { section: "", changes: changes })
-          .then(function () { toast(t("common.saved", "已保存"), "ok"); renderMain(); })
-          .catch(function (e) { toast(e.message, "err"); })
-          .then(function () { scalarBtn.disabled = false; });
-      });
-      body.appendChild(section(
-        t("settings.basic", "基础项"),
-        el("div", {}, [scalarForm.node, el("div", { class: "toolbar", style: "margin-top:14px;margin-bottom:0" }, scalarBtn)]),
-        t("settings.basicNote", "影响插件整体行为的开关，保存后立即生效。")
-      ));
 
       (data.sections || []).forEach(function (sec) {
         var fields = (sec.items || []).map(function (item) {

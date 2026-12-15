@@ -1,4 +1,4 @@
-"""群务管家（astrbot_plugin_qun_steward）—— 指令注册与事件编排层。
+"""爱丽丝群工具（astrbot_plugin_qun_steward）—— 指令注册与事件编排层。
 
 本文件只做三件事：
 
@@ -75,7 +75,7 @@ def _switch(event: AstrMessageEvent, default: bool = True) -> bool:
 
 
 class QunStewardPlugin(Star):
-    """群务管家主插件：QQ 群管理 + 群相册。"""
+    """爱丽丝群工具主插件：QQ 群管理 + 群相册。"""
 
     def __init__(self, context: Context, config: Any) -> None:
         super().__init__(context)
@@ -1035,24 +1035,27 @@ class QunStewardPlugin(Star):
         need_auth: bool = True,
     ):
         """
-        修改群聊中某用户的群名片。
+        仅在用户明确要求时修改当前 QQ 群内某用户的群名片。
+        修改发言者自己时向普通成员开放；修改其他人始终遵循配置的权限。
+        修改自己的名片优先使用 llm_set_my_group_card，无需猜测用户 QQ 号。
         Args:
             user_id(number): 要改名的用户QQ号
             card(string): 新的群名片，留空表示恢复原昵称
             need_auth(boolean): 兼容旧调用的参数，始终按当前发言者权限鉴权
         """
-        if not self.cfg.enable_llm_tools:
-            return
-        if reason := await self.permissions.check_llm(
-            event,
-            "set_group_card",
-            bot_perm=PermLevel.ADMIN,
-            need_auth=True,
-            target_id=user_id,
-        ):
-            yield reason
-            return
-        if result := await self.moderation.set_card(event, target_id=user_id, target_card=card):
+        if result := await self.moderation.set_card_from_llm(event, card, target_id=user_id):
+            yield result
+
+    @filter.llm_tool()
+    async def llm_set_my_group_card(self, event: AstrMessageEvent, card: str):
+        """
+        仅在发言者明确请求修改自己的群昵称或群名片时调用。
+        目标固定为当前发言者，普通群成员也能使用，不能修改其他人的名片。
+        不会修改整个群的名称。机器人需要群管理权限，且需开启群务 LLM 工具。
+        Args:
+            card(string): 新的群名片，留空表示清除名片并恢复 QQ 昵称
+        """
+        if result := await self.moderation.set_card_from_llm(event, card):
             yield result
 
     @filter.llm_tool()

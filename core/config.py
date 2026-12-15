@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import random
+from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
@@ -15,11 +16,24 @@ from astrbot.api.star import Context, StarTools
 from .utils import parse_bool, parse_int, parse_time_range
 
 PLUGIN_NAME = "astrbot_plugin_qun_steward"
-DISPLAY_NAME = "群务管家"
-LOG_TAG = "[群务管家]"
+DISPLAY_NAME = "爱丽丝群工具"
+LOG_TAG = "[爱丽丝群工具]"
 DB_FILENAME = "qun_steward.db"
 
 MAX_BAN_SECONDS = 2592000  # 30 天，QQ 单次禁言上限
+
+
+def flatten_config_values(data: Any) -> dict[str, Any]:
+    """展开仅用于展示分组的对象；运行时及群数据库继续使用稳定的字段名。"""
+    values: dict[str, Any] = {}
+    if not isinstance(data, dict):
+        return values
+    for key, value in data.items():
+        if isinstance(value, dict):
+            values.update(flatten_config_values(value))
+        else:
+            values[key] = deepcopy(value)
+    return values
 
 
 class Section:
@@ -59,7 +73,7 @@ class Section:
         return list(value) if isinstance(value, (list, tuple)) else []
 
     def as_dict(self) -> dict[str, Any]:
-        return dict(self._data)
+        return deepcopy({**self._defaults, **self._data})
 
 
 class StewardConfig:
@@ -106,29 +120,32 @@ class StewardConfig:
     @property
     def group_defaults(self) -> dict[str, Any]:
         """群级默认配置（`default` 节）。"""
-        value = self._raw.get("default")
-        return dict(value) if isinstance(value, dict) else {}
+        return flatten_config_values(self._raw.get("default"))
+
+    def _grouped_value(self, section: str, key: str, default: Any) -> Any:
+        """兼容手动加载的旧平铺配置；AstrBot 升级后请重新核对全局设置。"""
+        block = self._raw.get(section)
+        if isinstance(block, dict) and key in block:
+            return block[key]
+        return self._raw.get(key, default)
 
     @property
     def admin_audit(self) -> bool:
-        return bool(self._raw.get("admin_audit", False))
+        return parse_bool(self._grouped_value("basic", "admin_audit", False), False) is True
 
     @property
     def random_ban_time(self) -> str:
-        return str(self._raw.get("random_ban_time") or "30~300")
+        return str(self._grouped_value("basic", "random_ban_time", "30~300") or "30~300")
 
     @property
     def level_threshold(self) -> int:
-        return parse_int(self._raw.get("level_threshold"), 50) or 50
-
-    @property
-    def llm_get_msg_count(self) -> int:
-        return parse_int(self._raw.get("llm_get_msg_count"), 10) or 10
+        value = parse_int(self._grouped_value("basic", "level_threshold", 50), 50)
+        return max(1, min(200, value if value is not None else 50))
 
     @property
     def enable_llm_tools(self) -> bool:
         # 管理类工具默认关闭；只有管理员明确打开后，模型才可能触发危险动作。
-        return parse_bool(self._raw.get("enable_llm_tools"), default=False) is True
+        return parse_bool(self._grouped_value("llm", "enable_llm_tools", False), False) is True
 
     @property
     def vote_ban(self) -> Section:
@@ -198,8 +215,7 @@ class StewardConfig:
 
     @property
     def perms(self) -> dict[str, Any]:
-        value = self._raw.get("perms")
-        return dict(value) if isinstance(value, dict) else {}
+        return flatten_config_values(self._raw.get("perms"))
 
     @property
     def admins_id(self) -> list[str]:
@@ -226,7 +242,7 @@ class StewardConfig:
             **defaults,
             "admin_audit": self.admin_audit,
             "level_threshold": self.level_threshold,
-            "vote_ban": self.vote_ban.as_dict() or {"ttl": 120, "threshold": 3},
+            "vote_ban": self.vote_ban.as_dict(),
             "perms": self.perms,
         }
 

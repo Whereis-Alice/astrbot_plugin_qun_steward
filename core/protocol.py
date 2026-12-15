@@ -161,18 +161,19 @@ def extract_failure(payload: Any) -> str:
 
     data = payload.get("data")
     data_dict = data if isinstance(data, dict) else {}
-    status = str(payload.get("status") or data_dict.get("status") or "").lower()
-    retcode = payload.get("retcode")
-    if retcode is None:
-        retcode = data_dict.get("retcode")
-    retcode_int = as_int(retcode)
-    if status in {"failed", "failure", "error", "err"} or (
-        retcode_int is not None and retcode_int != 0
-    ):
-        message = message_of(payload, data_dict)
-        if message:
-            return message
-        return f"协议端返回 status={status or '未知'} retcode={retcode}"
+    # 一些协议端外层表示请求已接收，真正的执行错误放在 data 内。
+    # 外层 status=ok / retcode=0 不能覆盖内层的失败状态。
+    for result in (payload, data_dict):
+        status = str(result.get("status") or "").lower()
+        retcode = result.get("retcode")
+        retcode_int = as_int(retcode)
+        if status in {"failed", "failure", "error", "err"} or (
+            retcode_int is not None and retcode_int != 0
+        ):
+            message = message_of(result, data_dict if result is payload else payload)
+            if message:
+                return message
+            return f"协议端返回 status={status or '未知'} retcode={retcode}"
 
     # llbot's upload endpoint can return status=ok / retcode=0 while reporting
     # per-file failures inside data.  These values are strings in some builds.

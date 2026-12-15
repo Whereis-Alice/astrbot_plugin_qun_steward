@@ -248,8 +248,17 @@ async def test_command_single_recall_stays_silent_and_detects_failed_response(ev
 @pytest.mark.parametrize("outcome", ["success", "permission_denied", "delete_failed", "disabled"])
 async def test_actual_astrbot_executor_never_sends_tool_result_to_group(event: _Event, outcome: str) -> None:
     from astrbot.core.agent.tool import FunctionTool
-    from astrbot.core.astr_agent_tool_exec import FunctionToolExecutor
     from mcp.types import CallToolResult
+
+    try:
+        from astrbot.core.astr_agent_runtime.tool_executor import FunctionToolExecutor
+    except ModuleNotFoundError as exc:
+        if exc.name not in {
+            "astrbot.core.astr_agent_runtime",
+            "astrbot.core.astr_agent_runtime.tool_executor",
+        }:
+            raise
+        from astrbot.core.astr_agent_tool_exec import FunctionToolExecutor
 
     if outcome == "permission_denied":
         event.feature.config.perms["delete_msg"] = "管理员"
@@ -266,6 +275,14 @@ async def test_actual_astrbot_executor_never_sends_tool_result_to_group(event: _
     results = [item async for item in FunctionToolExecutor.execute(tool, ctx, message_id=str(MID))]
     assert len(results) == 1 and isinstance(results[0], CallToolResult)
     assert isinstance(results[0].content[0].text, str)
+    expected = {
+        "success": f"已撤回消息 {MID}。",
+        "permission_denied": "你没管理员权限",
+        "delete_failed": "QQ 拒绝操作",
+        "disabled": "未开启",
+    }
+    assert expected[outcome] in results[0].content[0].text
+    assert event.bot.delete_msg.await_count == int(outcome in {"success", "delete_failed"})
     event.send.assert_not_called()
     event.set_result.assert_not_called()
     event.plain_result.assert_not_called()

@@ -9,6 +9,7 @@ from astrbot.api import logger
 from astrbot.api.event import AstrMessageEvent
 
 from ..core.config import LOG_TAG
+from ..core.permission import PermLevel
 from ..core.protocol import (
     LLBOT,
     as_dict,
@@ -31,6 +32,16 @@ _AT_ALL_REMAIN_ACTIONS: tuple[str, ...] = ("get_group_at_all_remain",)
 
 #: 发送群消息
 _SEND_GROUP_ACTIONS: tuple[str, ...] = ("send_group_msg",)
+
+
+def _qq_id(value: Any) -> str | None:
+    """规范化工具传入的 QQ 号，拒绝布尔值、小数和非数字输入。"""
+    if isinstance(value, bool):
+        return None
+    text = str(value).strip()
+    if not text or len(text) > 20 or not text.isascii() or not text.isdecimal():
+        return None
+    return str(int(text)) if int(text) > 0 else None
 
 
 class ModerationFeature(Feature):
@@ -184,11 +195,35 @@ class ModerationFeature(Feature):
         return "已开启全体禁言" if enable else "已关闭全体禁言"
 
     # ------------------------------------------------------------ 名片头衔 --- #
+    async def set_card_from_llm(
+        self, event: AstrMessageEvent, card: str, *, target_id: Any = None
+    ) -> str:
+        """模型名片工具共用入口，自助操作固定当前用户，其余操作照常鉴权。"""
+        if not self.config.enable_llm_tools:
+            return "群务 LLM 工具未开启，未修改群名片。"
+        sender_id = _qq_id(event.get_sender_id())
+        target = sender_id if target_id is None else _qq_id(target_id)
+        if target is None or sender_id is None:
+            return "目标 QQ 号必须是正整数。"
+        if not isinstance(card, str):
+            return "群名片必须是文字，留空可恢复 QQ 昵称。"
+        if reason := await self.permissions.check_llm(
+            event,
+            None if target == sender_id else "set_group_card",
+            bot_perm=PermLevel.ADMIN,
+            need_auth=True,
+            target_id=target,
+        ):
+            return reason
+        return await self.set_card(event, target_id=target, target_card=card, source="llm")
+
     async def set_card(
         self,
         event: AstrMessageEvent,
         target_id: Any = "",
         target_card: Any = "",
+        *,
+        source: str = "command",
     ) -> str:
         """修改群名片。未指定目标时改自己。"""
         group_id = event.get_group_id()
@@ -198,20 +233,41 @@ class ModerationFeature(Feature):
         results: list[str] = []
         for index, tid in enumerate(targets):
             await self._throttle(index)
-            old_card = await get_nickname(event, tid)
+            # 名片为空时，显示用的昵称与待恢复的原始名片是两个不同的值。
+            # 资料读取失败仍可改名，但不能注册一个猜测原值的撤销操作。
+            old_card: str | None = None
+            old_name = tid
             try:
-                await event.bot.set_group_card(
+                snapshot = await event.bot.get_group_member_info(
+                    group_id=int(group_id), user_id=int(tid), no_cache=True
+                )
+                if not extract_failure(snapshot):
+                    info = as_dict(snapshot)
+                    old_name = str(info.get("card") or info.get("nickname") or tid)
+                    if "card" in info and (info["card"] is None or isinstance(info["card"], str)):
+                        old_card = info["card"] or ""
+            except Exception as exc:  # noqa: BLE001
+                logger.debug(f"{LOG_TAG} 读取原名片失败 group={group_id} user={tid}: {exc}")
+            try:
+                response = await event.bot.set_group_card(
                     group_id=int(group_id), user_id=int(tid), card=card
                 )
+                if failure := extract_failure(response):
+                    raise RuntimeError(failure)
             except Exception as exc:  # noqa: BLE001
                 results.append(f"修改 {tid} 的群昵称失败：{exc}")
-                await self.log(event, "set_card", target_id=tid, detail=str(exc), success=False)
+                await self.log(
+                    event, "set_card", target_id=tid, detail=str(exc), success=False, source=source
+                )
                 continue
             results.append(
-                f"已修改{old_card}的群昵称为【{card}】" if card else f"已清除{old_card}的群昵称"
+                f"已修改{old_name}的群昵称为【{card}】" if card else f"已清除{old_name}的群昵称"
             )
-            await self.log(event, "set_card", target_id=tid, detail=card or "（清空）")
-            self._push_card_undo(event, tid, old_card)
+            await self.log(event, "set_card", target_id=tid, detail=card or "（清空）", source=source)
+            if old_card is not None:
+                self._push_card_undo(event, tid, old_card)
+            else:
+                results.append("未读取到原名片，无法撤销本次修改。")
         return "\n".join(results)
 
     def _push_card_undo(self, event: AstrMessageEvent, target_id: str, old_card: str) -> None:
@@ -219,9 +275,11 @@ class ModerationFeature(Feature):
         bot = event.bot
 
         async def revert() -> None:
-            await bot.set_group_card(
+            response = await bot.set_group_card(
                 group_id=int(group_id), user_id=int(target_id), card=old_card
             )
+            if failure := extract_failure(response):
+                raise RuntimeError(failure)
 
         self.undo.push(
             group_id,

@@ -13,6 +13,7 @@ import yaml
 from astrbot_plugin_qun_steward.core.config import DISPLAY_NAME, PLUGIN_NAME, StewardConfig
 from astrbot_plugin_qun_steward.core.permission import PERM_OPTIONS
 from astrbot_plugin_qun_steward.core.store import FIELD_LABELS
+from astrbot_plugin_qun_steward.web.service import _schema_fields
 
 # 这两项不属于「分群可覆写」的配置模板 items，只在插件全局配置里出现。
 _NON_TEMPLATE_FIELDS = {"admin_audit", "level_threshold"}
@@ -46,7 +47,7 @@ class TestMetadata:
     def test_current_version_has_changelog(
         self, metadata: dict[str, Any], plugin_dir: Path
     ) -> None:
-        changelog = (plugin_dir / "CHANGELOG.md").read_text(encoding="utf-8")
+        changelog = (plugin_dir / "changelog.md").read_text(encoding="utf-8")
         assert f"## [{metadata['version']}]" in changelog
 
     def test_platform_and_tags(self, metadata: dict[str, Any]) -> None:
@@ -59,15 +60,15 @@ class TestMetadata:
     def test_leave_farewell_is_documented_for_release(
         self, metadata: dict[str, Any], plugin_dir: Path
     ) -> None:
-        readme = (plugin_dir / "README.md").read_text(encoding="utf-8")
+        guide = (plugin_dir / "docs/features.md").read_text(encoding="utf-8")
         help_text = (plugin_dir / "features/config_cmd.py").read_text(encoding="utf-8")
 
         assert "退群告别" in metadata["desc"]
         assert "退群告别模板" in metadata["help"]
-        assert "## 退群告别" in readme
-        assert "默认关闭" in readme
-        assert "sub_type=leave" in readme
-        assert "退群拉黑` 完全独立" in readme
+        assert "## 退群告别" in guide
+        assert "默认关闭" in guide
+        assert "sub_type=leave" in guide
+        assert "退群拉黑` 完全独立" in guide
         assert "退群告别模板 [模板||模板]" in help_text
 
 
@@ -122,16 +123,16 @@ class TestSourceHygiene:
 
 class TestConfSchema:
     def test_group_default_items_match_field_labels(self, schema: dict[str, Any]) -> None:
-        items = set(schema["default"]["items"])
+        items = set(_schema_fields(schema["default"]["items"]))
         assert items == set(FIELD_LABELS) - _NON_TEMPLATE_FIELDS
 
     def test_every_item_has_type_and_hint(self, schema: dict[str, Any]) -> None:
-        for name, meta in schema["default"]["items"].items():
+        for name, (_, meta) in _schema_fields(schema["default"]["items"]).items():
             assert meta.get("type"), f"{name} 缺少 type"
             assert meta.get("description"), f"{name} 缺少 description"
 
     def test_perm_defaults_are_valid_options(self, schema: dict[str, Any]) -> None:
-        perms = schema["perms"]["items"]
+        perms = {key: meta for key, (_, meta) in _schema_fields(schema["perms"]["items"]).items()}
         assert len(perms) >= 30
         for key, meta in perms.items():
             assert meta["type"] == "string", f"{key} 权限项应为 string"
@@ -139,7 +140,7 @@ class TestConfSchema:
             assert meta.get("options") == PERM_OPTIONS, f"{key} 缺少或错误的 options"
 
     def test_vote_permissions_are_split(self, schema: dict[str, Any]) -> None:
-        perms = schema["perms"]["items"]
+        perms = {key: meta for key, (_, meta) in _schema_fields(schema["perms"]["items"]).items()}
         assert perms["vote_start"]["default"] == "管理员"
         assert perms["vote"]["default"] == "成员"
         assert perms["self_ban"]["default"] == "成员"
@@ -151,9 +152,8 @@ class TestConfSchema:
         # admins_id / timezone 来自 AstrBot 全局配置，不在插件模板里重复声明。
         assert set(schema) == {
             "default",
-            "admin_audit",
-            "random_ban_time",
-            "level_threshold",
+            "basic",
+            "llm",
             "vote_ban",
             "safety",
             "audit",
@@ -161,19 +161,18 @@ class TestConfSchema:
             "fonts",
             "output",
             "voice",
-            "llm_get_msg_count",
-            "enable_llm_tools",
             "perms",
         }
 
     def test_scalar_entries_have_defaults(self, schema: dict[str, Any]) -> None:
-        for key in ("admin_audit", "random_ban_time", "level_threshold", "enable_llm_tools"):
-            assert "default" in schema[key], f"{key} 缺少默认值"
-            assert schema[key].get("description"), f"{key} 缺少说明"
+        for section in ("basic", "llm"):
+            for key, (_, meta) in _schema_fields(schema[section]["items"]).items():
+                assert "default" in meta, f"{key} 缺少默认值"
+                assert meta.get("description"), f"{key} 缺少说明"
 
     def test_llm_tools_are_off_by_default(self, schema: dict[str, Any]) -> None:
         """危险的模型管理工具必须由管理员显式开启。"""
-        assert schema["enable_llm_tools"]["default"] is False
+        assert schema["llm"]["items"]["enable_llm_tools"]["default"] is False
 
         config = object.__new__(StewardConfig)
         config._raw = {}  # type: ignore[attr-defined]
@@ -190,6 +189,8 @@ class TestConfSchema:
 
     def test_sections_are_objects(self, schema: dict[str, Any]) -> None:
         for key in (
+            "basic",
+            "llm",
             "default",
             "perms",
             "vote_ban",
