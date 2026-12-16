@@ -25,6 +25,7 @@ from .core.card import Card, CardRenderer, from_markdown
 from .core.config import LOG_TAG, StewardConfig
 from .core.db import Database
 from .core.group_cache import GroupInfoCache
+from .core.llm_event import cron_group_tool
 from .core.messaging import send_forward, split_text
 from .core.permission import PermissionResolver, PermLevel, perm_required
 from .core.protocol import clear_backend_cache
@@ -953,6 +954,7 @@ class QunStewardPlugin(Star):
     # need_auth 参数仅为兼容旧调用保留，模型不能关闭权限检查。
 
     @filter.llm_tool()
+    @cron_group_tool
     async def llm_delete_msg(self, event: AstrMessageEvent, message_id: str = ""):
         """
         撤回当前 QQ 群内的一条指定消息。仅在用户明确要求撤回时调用。
@@ -973,6 +975,7 @@ class QunStewardPlugin(Star):
         yield await self.recall.recall_message(event, message_id)
 
     @filter.llm_tool()
+    @cron_group_tool
     async def llm_set_group_ban(
         self,
         event: AstrMessageEvent,
@@ -1008,6 +1011,7 @@ class QunStewardPlugin(Star):
             yield result
 
     @filter.llm_tool()
+    @cron_group_tool
     async def llm_ban_self(self, event: AstrMessageEvent, duration: int = 60):
         """
         仅当用户明确请求禁言自己时调用。目标固定为当前发言者，默认禁言 60 秒。
@@ -1027,6 +1031,7 @@ class QunStewardPlugin(Star):
             yield result
 
     @filter.llm_tool()
+    @cron_group_tool
     async def llm_set_group_card(
         self,
         event: AstrMessageEvent,
@@ -1047,6 +1052,7 @@ class QunStewardPlugin(Star):
             yield result
 
     @filter.llm_tool()
+    @cron_group_tool
     async def llm_set_my_group_card(self, event: AstrMessageEvent, card: str):
         """
         仅在发言者明确请求修改自己的群昵称或群名片时调用。
@@ -1059,6 +1065,7 @@ class QunStewardPlugin(Star):
             yield result
 
     @filter.llm_tool()
+    @cron_group_tool
     async def llm_set_group_special_title(
         self,
         event: AstrMessageEvent,
@@ -1090,6 +1097,7 @@ class QunStewardPlugin(Star):
             yield result
 
     @filter.llm_tool()
+    @cron_group_tool
     async def llm_set_group_whole_ban(
         self,
         event: AstrMessageEvent,
@@ -1113,6 +1121,7 @@ class QunStewardPlugin(Star):
             yield result
 
     @filter.llm_tool()
+    @cron_group_tool
     async def llm_set_group_kick(self, event: AstrMessageEvent, user_id: int):
         """
         把某用户移出群聊。这是不可逆操作，始终按发起者权限鉴权。
@@ -1134,6 +1143,7 @@ class QunStewardPlugin(Star):
             yield result
 
     @filter.llm_tool()
+    @cron_group_tool
     async def llm_set_group_block(self, event: AstrMessageEvent, user_id: int):
         """
         把某用户移出群聊并加入群黑名单。这是不可逆操作，始终按发起者权限鉴权。
@@ -1155,6 +1165,7 @@ class QunStewardPlugin(Star):
             yield result
 
     @filter.llm_tool()
+    @cron_group_tool
     async def llm_set_essence_msg(
         self,
         event: AstrMessageEvent,
@@ -1180,6 +1191,7 @@ class QunStewardPlugin(Star):
             yield result
 
     @filter.llm_tool()
+    @cron_group_tool
     async def llm_get_essence_msg_list(self, event: AstrMessageEvent, need_auth: bool = True):
         """
         获取当前群聊的精华消息列表。
@@ -1197,6 +1209,7 @@ class QunStewardPlugin(Star):
             yield result
 
     @filter.llm_tool()
+    @cron_group_tool
     async def llm_set_group_name(
         self, event: AstrMessageEvent, group_name: str, need_auth: bool = True
     ):
@@ -1217,6 +1230,7 @@ class QunStewardPlugin(Star):
             yield result
 
     @filter.llm_tool()
+    @cron_group_tool
     async def llm_set_group_portrait(
         self, event: AstrMessageEvent, image_url: str = "", need_auth: bool = True
     ):
@@ -1237,6 +1251,7 @@ class QunStewardPlugin(Star):
             yield result
 
     @filter.llm_tool()
+    @cron_group_tool
     async def llm_send_group_notice(
         self, event: AstrMessageEvent, content: str, need_auth: bool = True
     ):
@@ -1257,6 +1272,7 @@ class QunStewardPlugin(Star):
             yield result
 
     @filter.llm_tool()
+    @cron_group_tool
     async def llm_get_group_notice(self, event: AstrMessageEvent, need_auth: bool = True):
         """
         获取当前群聊已发布的群公告。
@@ -1274,6 +1290,7 @@ class QunStewardPlugin(Star):
             yield result
 
     @filter.llm_tool()
+    @cron_group_tool
     async def llm_upload_group_file(
         self, event: AstrMessageEvent, path: str, need_auth: bool = True
     ):
@@ -1294,6 +1311,7 @@ class QunStewardPlugin(Star):
             yield result
 
     @filter.llm_tool()
+    @cron_group_tool
     async def llm_delete_group_file(
         self, event: AstrMessageEvent, path: str, need_auth: bool = True
     ):
@@ -1314,6 +1332,7 @@ class QunStewardPlugin(Star):
             yield result
 
     @filter.llm_tool()
+    @cron_group_tool
     async def llm_view_group_file(
         self, event: AstrMessageEvent, path: str = "", need_auth: bool = True
     ):
